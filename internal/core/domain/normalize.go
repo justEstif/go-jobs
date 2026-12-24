@@ -7,7 +7,7 @@ import (
 
 var (
 	// legalSuffixes matches common corporate suffixes at end of string.
-	legalSuffixes = regexp.MustCompile(`(?i)\s*(,?\s*)(Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Co\.?|Company|Group|Holdings|PLC|GmbH|S\.A\.?|Pty\.?|L\.?P\.?|N\.?V\.?|S\.?A\.?S\.?|AG)\s*$`)
+	legalSuffixes = regexp.MustCompile(`(?i)(?:^|[\s,]+)(Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Co\.?|Company|Group|Holdings|PLC|GmbH|S\.A\.?|Pty\.?|L\.?P\.?|N\.?V\.?|S\.?A\.?S\.?|AG)\s*$`)
 	// nonAlphaNum matches characters that aren't alphanumeric or spaces.
 	nonAlphaNum = regexp.MustCompile(`[^a-z0-9 ]`)
 	// multiSpace collapses multiple spaces into one.
