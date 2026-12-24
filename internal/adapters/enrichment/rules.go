@@ -2,6 +2,7 @@ package enrichment
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/justestif/go-jobs/internal/core/domain"
 )
@@ -41,7 +42,7 @@ func applyRules(job domain.Job, tags domain.JobTags) domain.JobTags {
 
 	// Country — simple phrases in location or description.
 	if tags.Country == "" {
-		tags.Country = inferCountry(strings.ToLower(job.Location) + " " + desc)
+		tags.Country = inferCountry(strings.ToLower(job.Location), desc)
 	}
 
 	return tags
@@ -151,7 +152,7 @@ func inferTechStack(desc string) []string {
 // countryPhrases maps common location phrases to ISO 2-letter codes.
 var countryPhrases = map[string]string{
 	"united states":  "US",
-	"u.s.":           "US",
+	"u s":            "US",
 	"usa":            "US",
 	"new york":       "US",
 	"san francisco":  "US",
@@ -163,7 +164,7 @@ var countryPhrases = map[string]string{
 	"chicago":        "US",
 	"denver":         "US",
 	"united kingdom": "GB",
-	"u.k.":           "GB",
+	"u k":            "GB",
 	"london":         "GB",
 	"canada":         "CA",
 	"toronto":        "CA",
@@ -190,12 +191,26 @@ var countryPhrases = map[string]string{
 	"tel aviv":       "IL",
 }
 
-// inferCountry scans text for known location phrases and returns an ISO code.
-// Returns empty string when nothing matches.
-func inferCountry(text string) string {
-	for phrase, code := range countryPhrases {
-		if strings.Contains(text, phrase) {
-			return code
+// inferCountry prefers the job location over mentions in the description.
+// Conflicting countries in the same field leave the tag unset.
+func inferCountry(location, description string) string {
+	for _, text := range []string{location, description} {
+		// Match whole words so "usability" does not match "usa".
+		words := strings.FieldsFunc(text, func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+		})
+		padded := " " + strings.Join(words, " ") + " "
+		country := ""
+		for phrase, code := range countryPhrases {
+			if strings.Contains(padded, " "+phrase+" ") {
+				if country != "" && country != code {
+					return ""
+				}
+				country = code
+			}
+		}
+		if country != "" {
+			return country
 		}
 	}
 	return ""
